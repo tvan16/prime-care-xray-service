@@ -53,6 +53,7 @@ def serialize(row, context=None, user=None, detail=False):
               'capturedDate': row.captured_date.isoformat(), 'model': row.model,
               'doctorNote': row.doctor_note, 'version': row.version,
               'createdAt': row.created_at.isoformat(), 'updatedAt': row.updated_at.isoformat(),
+              'imageUrl': row.storage_path,  # link công khai, dùng làm ảnh nhỏ trên thẻ phim
               'doctorName': context.get('doctorName'), 'doctorId': context.get('doctorId'),
               'canEdit': user is not None and user.numeric_id is not None and str(context.get('doctorId')) == str(user.numeric_id),
               'counts': [sum(1 for a in row.annotations if a['class_id'] == cid and not a['excluded']) for cid in range(9)]}
