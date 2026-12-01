@@ -31,6 +31,16 @@ class Settings(BaseSettings):
     # Ảnh tải lên
     max_upload_mb: float = 10.0
 
+    # Lưu phim: frontend tự tải ảnh lên bucket công khai x-ray; backend không giữ khóa Supabase nào.
+    xray_database_url: str = Field(default="", repr=False)
+    clinic_base_url: str = "http://localhost:9003"
+    # Tùy chọn: URL dự án Supabase (giống VITE_SUPABASE_URL của frontend). Có thì chỉ nhận ảnh từ đúng
+    # dự án này; để trống thì nhận mọi dự án *.supabase.co.
+    supabase_url: str = ""
+    # Phim nằm trong thư mục x-ray của bucket công khai dental-assets (giống frontend)
+    supabase_xray_bucket: str = "dental-assets"
+    supabase_xray_folder: str = "x-ray"
+
     # Eureka
     eureka_enabled: bool = True
     eureka_url: str = "http://localhost:8761/eureka/"

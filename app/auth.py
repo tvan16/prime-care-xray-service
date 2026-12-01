@@ -12,6 +12,7 @@ from app.config import get_settings
 class CurrentUser:
     user_id: str  # claim `sub` = uuid của user
     role: Optional[str]
+    numeric_id: Optional[int] = None
 
 
 def decode_token(token: str, secret: str) -> CurrentUser:
@@ -27,7 +28,11 @@ def decode_token(token: str, secret: str) -> CurrentUser:
         )
     except jwt.PyJWTError:
         raise HTTPException(status_code=401, detail="Token không hợp lệ hoặc đã hết hạn")
-    return CurrentUser(user_id=str(payload["sub"]), role=payload.get("role"))
+    try:
+        numeric_id = int(payload.get("id", payload["sub"]))
+    except (TypeError, ValueError):
+        numeric_id = None
+    return CurrentUser(user_id=str(payload["sub"]), role=payload.get("role"), numeric_id=numeric_id)
 
 
 async def require_doctor(authorization: Optional[str] = Header(default=None)) -> CurrentUser:

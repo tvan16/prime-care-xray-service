@@ -14,6 +14,8 @@ from fastapi.responses import JSONResponse
 from app.auth import CurrentUser, require_doctor
 from app.config import get_settings
 from app.detector import ModelNotReady, detector, enrich
+from app.analysis_receipt import sign_analysis
+from app.image_routes import router as image_router
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("xray")
@@ -65,6 +67,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="PrimeCare X-ray Service", lifespan=lifespan)
+app.include_router(image_router)
 
 
 def ok(result: Any = None) -> Dict[str, Any]:
@@ -151,6 +154,7 @@ async def analyze(
     log.info("analyze user=%s model=%s %dx%d -> %d box, %.0f ms",
              user.user_id, name, width, height, raw.get("num_detections", 0), raw.get("inference_ms") or 0)
     return ok({
+        "analysis_receipt": sign_analysis(data, name, width, height, thr, user),
         "model": name,
         "device": detector.device,
         "image_width": width,

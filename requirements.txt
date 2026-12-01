@@ -24,3 +24,7 @@ einops==0.8.1
 # Test
 pytest
 httpx
+
+# Persistent X-ray films
+SQLAlchemy>=2.0,<2.1
+psycopg2-binary>=2.9,<3
