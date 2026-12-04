@@ -43,3 +43,13 @@ async def require_doctor(authorization: Optional[str] = Header(default=None)) ->
     if user.role not in get_settings().allowed_roles:
         raise HTTPException(status_code=403, detail="Chỉ bác sĩ mới được sử dụng tính năng phân tích phim X-quang")
     return user
+
+
+async def require_doctor_or_admin(authorization: Optional[str] = Header(default=None)) -> CurrentUser:
+    """Chỉ dùng cho API XEM lịch sử phim: admin xem được (tab Lịch sử X-quang), mọi thao tác ghi vẫn chỉ bác sĩ."""
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Vui lòng đăng nhập")
+    user = decode_token(authorization[7:].strip(), get_settings().jwt_secret_key)
+    if user.role not in list(get_settings().allowed_roles) + ["ADMIN"]:
+        raise HTTPException(status_code=403, detail="Chỉ bác sĩ hoặc quản trị viên được xem phim X-quang")
+    return user

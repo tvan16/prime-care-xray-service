@@ -150,9 +150,24 @@ def test_database_commit_failure_after_upload_can_retry(client, film_store, draf
     assert count_rows(film_store) == 1
     assert film_store['uploads'] == [IMAGE_URL, IMAGE_URL]  # thử lại dùng đúng link ảnh cũ
 
-@pytest.mark.parametrize('role', ['ADMIN', 'PATIENT', 'USER'])
-def test_non_doctors_cannot_read_history(client, film_store, role):
+@pytest.mark.parametrize('role', ['PATIENT', 'USER'])
+def test_patients_cannot_read_history(client, film_store, role):
     assert client.get('/xray/patients/45/images', headers=auth(role)).status_code == 403
+
+
+def test_admin_reads_history_but_cannot_change(client, film_store, draft):
+    image_id = save(client, draft).json()['result']['id']
+    # Token admin trong test có id=1, trùng mã bác sĩ phụ trách: vẫn không được sửa vì không phải DOCTOR
+    listed = client.get('/xray/patients/45/images', headers=auth('ADMIN'))
+    assert listed.status_code == 200 and len(listed.json()['result']) == 1
+    detail = client.get('/xray/patients/45/images/' + image_id, headers=auth('ADMIN')).json()['result']
+    assert detail['doctorNote'] == 'Ghi chú cuối' and detail['imageUrl'] == IMAGE_URL and detail['canEdit'] is False
+    body = {'version': 1, 'annotations': json.loads(draft[1]['annotations']), 'doctorNote': 'Admin sửa'}
+    assert client.patch('/xray/images/' + image_id, headers=auth('ADMIN'), json=body).status_code == 403
+    data, fields = draft
+    fields = {**fields, 'saveRequestId': str(uuid4())}
+    assert client.post('/xray/images', headers=auth('ADMIN'), data=fields, files={'file': ('film.png', data, 'image/png')}).status_code == 403
+    assert client.post('/xray/analyze', headers=auth('ADMIN'), files={'file': ('film.png', data, 'image/png')}).status_code == 403
 
 def test_numeric_doctor_claim_matches_clinic():
     from app.auth import decode_token

@@ -9,7 +9,7 @@ from pydantic import ValidationError
 from sqlalchemy import select, update
 from sqlalchemy.exc import SQLAlchemyError, IntegrityError
 
-from app.auth import CurrentUser, require_doctor
+from app.auth import CurrentUser, require_doctor, require_doctor_or_admin
 from app.analysis_receipt import verify_analysis
 from app.clinic_client import require_owner, get_patient_xray_appointments
 from app.config import get_settings
@@ -55,7 +55,7 @@ def serialize(row, context=None, user=None, detail=False):
               'createdAt': row.created_at.isoformat(), 'updatedAt': row.updated_at.isoformat(),
               'imageUrl': row.storage_path,  # link công khai, dùng làm ảnh nhỏ trên thẻ phim
               'doctorName': context.get('doctorName'), 'doctorId': context.get('doctorId'),
-              'canEdit': user is not None and user.numeric_id is not None and str(context.get('doctorId')) == str(user.numeric_id),
+              'canEdit': user is not None and user.role in get_settings().allowed_roles and user.numeric_id is not None and str(context.get('doctorId')) == str(user.numeric_id),
               'counts': [sum(1 for a in row.annotations if a['class_id'] == cid and not a['excluded']) for cid in range(9)]}
     if detail:
         # storage_path chứa link công khai do frontend tải lên bucket x-ray
@@ -128,7 +128,7 @@ def patient_context(patient_id, authorization):
 
 @router.get('/patients/{patient_id}/images')
 def list_patient_images(patient_id: int, authorization: str = Header(...),
-                        user: CurrentUser = Depends(require_doctor), db=Depends(db_session)):
+                        user: CurrentUser = Depends(require_doctor_or_admin), db=Depends(db_session)):
     contexts = patient_context(patient_id, authorization)
     if not contexts:
         return {'code': 1000, 'result': []}
@@ -138,7 +138,7 @@ def list_patient_images(patient_id: int, authorization: str = Header(...),
 
 @router.get('/patients/{patient_id}/images/{image_id}')
 def get_image_detail(patient_id: int, image_id: UUID, authorization: str = Header(...),
-                     user: CurrentUser = Depends(require_doctor), db=Depends(db_session)):
+                     user: CurrentUser = Depends(require_doctor_or_admin), db=Depends(db_session)):
     contexts = patient_context(patient_id, authorization)
     row = db.get(XrayImage, str(image_id))
     if row is None or row.appointment_id not in contexts:
